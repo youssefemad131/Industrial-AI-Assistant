@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FactoryLens AI — Paint Quality Investigator</title>
+<style>
+:root{--navy:#17365d;--blue:#245b91;--pale:#eef4fa;--ink:#172333;--muted:#586779;--line:#d6e0ea;--white:#fff;--green:#176b45;--amber:#805600}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:var(--navy);color:white;padding:22px max(20px,calc((100% - 1120px)/2))}
+header .top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:clamp(1.5rem,3vw,2.1rem);margin:0}header p{margin:5px 0 0;color:#e4edf7}
+.badge{border:1px solid #9eb8d2;border-radius:99px;padding:5px 12px;font-size:.85rem}
+main{max-width:1120px;margin:24px auto;padding:0 18px}
+.notice{background:#fff8e8;border:1px solid #ead49b;border-radius:12px;padding:12px 15px;margin-bottom:18px}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+.panel,.chatpanel{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #1836530b}
+.panel{padding:18px}.chatpanel{overflow:hidden}
+h2{font-size:1.08rem;margin:0 0 12px;color:var(--navy)}
+label{display:block;font-weight:650;margin:13px 0 5px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;border:1px solid #aebdcb;border-radius:9px;padding:10px;background:white;color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #8bb8e5;outline-offset:2px}
+small,.muted{color:var(--muted)}
+.persona-note{background:var(--pale);border-radius:10px;padding:10px;margin-top:12px;font-size:.92rem}
+.quick{display:grid;gap:8px;margin-top:12px}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 13px;font-weight:650}
+.primary{background:var(--blue);color:white}.secondary{background:#e9f0f7;color:var(--navy);border:1px solid #c9d8e7}
+.quick button{text-align:left}
+.chathead{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.chathead strong{color:var(--navy)}
+.messages{padding:18px;min-height:180px;max-height:270px;overflow:auto;background:#fbfdff}
+.bubble{max-width:90%;padding:12px 14px;border-radius:13px;margin:0 0 10px;white-space:pre-wrap}
+.bot{background:#edf3f9;border:1px solid #d9e4ef}.user{background:#e3f2e9;border:1px solid #c4e0ce;margin-left:auto}
+.composer{display:flex;gap:9px;padding:14px;border-top:1px solid var(--line)}
+.composer input{flex:1}.composer button{min-width:88px}
+.results{padding:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.block{border:1px solid var(--line);border-radius:12px;padding:13px;background:white;min-width:0}
+.block h3{font-size:1rem;margin:0 0 8px;color:var(--navy)}
+.block p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{padding:0 18px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.meta div{background:#f6f8fb;border-radius:9px;padding:10px;font-size:.92rem}
+.meta b{display:block;color:var(--navy);margin-bottom:3px}
+.status{padding:9px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+.status.error{color:#9a2727}.status.good{color:var(--green)}
+footer{max-width:1120px;margin:18px auto 30px;padding:0 18px;color:var(--muted);font-size:.9rem}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.results{grid-template-columns:1fr}.meta{grid-template-columns:1fr}.messages{max-height:220px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><h1>FactoryLens AI</h1><p>Guided quality investigation for paint defects</p></div><span class="badge">Synthetic data only · Explainable AI</span></div></header>
+<main>
+<div class="notice"><strong>Important:</strong> FactoryLens AI helps investigate paint-defect patterns. It does not confirm root causes or approve production decisions. The QC engineer remains responsible for the final decision.</div>
+<div class="layout">
+<aside class="panel" aria-label="Chatbot settings and suggested tasks">
+<h2>Start an investigation</h2>
+<label for="persona">Choose your user profile</label>
+<select id="persona"><option value="Mariam">Mariam — New QC technician</option><option value="Omar">Omar — Shift QC inspector</option><option value="Salma">Salma — QC engineer</option></select>
+<div class="persona-note" id="personaNote">Guided questions, plain wording and bilingual block labels.</div>
+<label for="endpoint">Backend API endpoint</label>
+<input id="endpoint" type="url" value="http://localhost:8000/chat" aria-describedby="endpointHelp">
+<small id="endpointHelp">Change this to your team's running backend endpoint.</small>
+<div class="quick" aria-label="Suggested questions">
+<button class="secondary" data-prompt="Did defects go up this week?">Did defects go up this week?</button>
+<button class="secondary" data-prompt="Help me investigate the increase in paint defects">Help me investigate the increase in paint defects</button>
+<button class="secondary" data-prompt="Show me the numbers behind shift 3">Show me the numbers behind shift 3</button>
+<button class="secondary" data-prompt="Show the calculation">Show the calculation</button>
+<button class="secondary" data-prompt="Talk to a person">Talk to a person</button>
+</div>
+</aside>
+<section class="chatpanel" aria-label="FactoryLens chatbot">
+<div class="chathead"><strong>Investigation assistant</strong><span class="badge" style="color:#176b45;border-color:#9ac8ad">Backend-connected interface</span></div>
+<div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions">
+<div class="bubble bot">Hello, I am FactoryLens AI. I help you investigate paint defects using synthetic data only. I can compare periods, show evidence and identify missing data. I cannot confirm a root cause or make the final production decision. That decision stays with you.</div>
+</div>
+<div id="qr" class="quick" style="padding:0 14px 12px;display:flex;flex-wrap:wrap;gap:8px" aria-label="Quick replies"></div>
+<div class="composer"><label for="message" style="position:absolute;left:-10000px">Your question</label><input id="message" placeholder="Ask about paint defects…" autocomplete="off"><button class="primary" id="send">Send</button></div>
+<div class="results" aria-label="Explainable answer">
+<div class="block"><h3>Observed fact <span lang="ar">(حقيقة مُلاحظة)</span></h3><p id="observed">Your chatbot's observed facts will appear here.</p></div>
+<div class="block"><h3>Hypothesis <span lang="ar">(فرضية)</span></h3><p id="hypothesis">Possible explanations will appear here, with evidence strength.</p></div>
+<div class="block"><h3>Missing data <span lang="ar">(بيانات ناقصة)</span></h3><p id="missing">Missing information and limitations will appear here.</p></div>
+</div>
+<div class="meta">
+<div><b>Evidence strength</b><span id="strength">Not assessed</span></div>
+<div><b>Source &amp; time range</b><span id="source">Shown after a backend response</span></div>
+<div><b>Next check</b><span id="next">Shown after a backend response</span></div>
+</div>
+<div class="status" id="status" role="status">Waiting for a question. Connect your backend before recording the final demo.</div>
+</section>
+</div>
+</main>
+<footer>Accessibility: keyboard-operable controls, visible focus, text labels (not colour alone), responsive layout and screen-reader announcement of new chat messages. Use fictional/synthetic data only.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
+const personaNotes={
+ Mariam:"Guided questions, plain wording and bilingual block labels.",
+ Omar:"Short, one-reply checks designed for a busy shift.",
+ Salma:"Counts, evidence strength, calculations and missing-data details."
+};
+$("persona").addEventListener("change",()=>{$("personaNote").textContent=personaNotes[$("persona").value]});
+function addBubble(text,who){const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;$("messages").appendChild(d);$("messages").scrollTop=$("messages").scrollHeight;}
+function renderQuick(list){const q=$("qr");q.innerHTML="";(list||[]).forEach(t=>{const b=document.createElement("button");b.className="secondary";b.type="button";b.textContent=t;b.addEventListener("click",()=>sendMessage(t));q.appendChild(b);});}
+function value(v,fallback){if(Array.isArray(v))return v.length?v.map(x=>"• "+x).join("\n"):fallback;return v===undefined||v===null||v===""?fallback:String(v);}
+async function sendMessage(text){
+ text=(text||"").trim();if(!text)return;
+ addBubble(text,"user");$("message").value="";$("send").disabled=true;renderQuick([]);$("status").className="status";$("status").textContent="Contacting chatbot backend…";
+ try{
+  const response=await fetch($("endpoint").value.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,prompt:text,persona:$("persona").value,session_id:sessionId})});
+  if(!response.ok)throw new Error("Backend returned HTTP "+response.status);
+  const data=await response.json();
+  const observed=data.observed??data.observed_fact??data.facts??data.answer??data.reply;
+  const hypothesis=data.hypothesis??data.hypotheses;
+  const missing=data.missing_data??data.missing;
+  $("observed").textContent=value(observed,"The backend did not return an observed-fact field.");
+  $("hypothesis").textContent=value(hypothesis,"No hypothesis was returned.");
+  $("missing").textContent=value(missing,"No missing-data field was returned.");
+  $("strength").textContent=value(data.evidence_strength??data.strength,"Not provided");
+  $("source").textContent=[data.source,data.time_range].filter(Boolean).join(" · ")||"Not provided";
+  $("next").textContent=value(data.next_check??data.next_step,"Not provided");
+  addBubble(data.reply??data.message??"Investigation updated below. Review the three evidence blocks.","bot");renderQuick(data.quick_replies);
+  $("status").className="status good";$("status").textContent="Response received from your backend.";
+ }catch(err){
+  $("status").className="status error";
+  $("status").textContent="Could not reach or read the backend: "+err.message+". Check the endpoint, server status and CORS settings.";
+  addBubble("I couldn't connect to the chatbot service. Please check that the team backend is running and the API endpoint is correct.","bot");
+ }finally{$("send").disabled=false;$("message").focus();}
+}
+$("send").addEventListener("click",()=>sendMessage($("message").value));
+$("message").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage($("message").value)});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>sendMessage(b.dataset.prompt)));
+</script>
+</body>
+</html>

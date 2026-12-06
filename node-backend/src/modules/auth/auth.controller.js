@@ -1,0 +1,10 @@
+import { Router } from "express";
+import { login, refresh, logout, changePassword, me } from "./auth.service.js";
+import { auth } from "../../middleware/middleware.js";
+const router = Router();
+router.post("/login", login);
+router.post("/refresh", refresh);
+router.post("/logout", auth, logout);
+router.patch("/change-password", auth, changePassword);
+router.get("/me", auth, me);
+export default router;
